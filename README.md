@@ -2,7 +2,7 @@
 
 [Available on the Visual Studio Marketplace for free](https://marketplace.visualstudio.com/items?itemName=GlassBeaver.ClaudeVS)
 
-ClaudeVS brings Claude Code, Codex, Gemini, Copilot, and custom AI coding CLIs into Visual Studio as native, tabbed terminal agents with IDE context on tap.
+ClaudeVS brings Claude Code, Codex, Google Antigravity, Copilot, and custom AI coding CLIs into Visual Studio as native, tabbed terminal agents with IDE context on tap.
 
 ## Core Features
 
@@ -21,7 +21,7 @@ ClaudeVS brings Claude Code, Codex, Gemini, Copilot, and custom AI coding CLIs i
 - **Native agent terminals inside Visual Studio** - Run your existing CLI tools in integrated terminal tabs while keeping their normal keyboard behavior.
 - **Multiple agents in parallel** - Open separate tabs for separate agents or tasks.
 - **QuickSwitch model presets** - Use `Alt+1` through `Alt+4` by default to switch Claude or Codex model presets from the terminal.
-- **Custom command support** - Start with presets for Claude, Codex, Gemini, and Copilot, or enter any command you want ClaudeVS to run.
+- **Custom command support** - Set a launch command for each preset or enter a separate custom command. ClaudeVS restores your commands and selected preset when it starts. Google Antigravity defaults to `agy`.
 - **Speech input** - Press `Alt+S` by default, speak, and send the recognized text to the active agent.
 - **Theme and font controls** - Use Light, Dark, or System theme with adjustable terminal font size.
 - **Privacy-conscious design** - ClaudeVS does not store credentials or conversation history; it stores only local extension settings such as command, theme, font size, and QuickSwitch presets.
@@ -60,7 +60,7 @@ All commands are rebindable in **Tools -> Options -> Environment -> Keyboard**.
 ## Requirements
 
 - Visual Studio 2022 or newer on Windows.
-- At least one supported CLI installed: Claude Code, Codex, Gemini, Copilot, or another command-line agent.
+- At least one supported CLI installed: Claude Code, Codex, Google Antigravity, Copilot, or another command-line agent.
 - For debugger MCP, Claude or Codex must be available where ClaudeVS can find it, either on `PATH` or in the expected CLI install location.
 
 ## Screenshots

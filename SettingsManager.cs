@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Settings;
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 
 namespace ClaudeVS
 {
@@ -10,7 +11,7 @@ namespace ClaudeVS
     {
         private const string CollectionPath = "ClaudeVS";
         private const string LastCommandKey = "LastCommand";
-        private const string DefaultCommand = "claude";
+        private const string LastPresetKey = "LastPreset";
         private const string FontSizeKey = "FontSize";
         private const short DefaultFontSize = 10;
         private const string ThemeKey = "Theme";
@@ -18,7 +19,7 @@ namespace ClaudeVS
         private const string QuickSwitchClaudePresetsKey = "QuickSwitchPresets";
         private const string QuickSwitchCodexPresetsKey = "QuickSwitchPresetsCodex";
 
-        public static string GetLastCommand()
+        public static CommandPreset GetLastCommand(Dictionary<CommandPreset, string> commands)
         {
             try
             {
@@ -28,25 +29,29 @@ namespace ClaudeVS
 
                 if (!userSettingsStore.CollectionExists(CollectionPath))
                 {
-                    return DefaultCommand;
+                    return CommandPreset.Claude;
                 }
 
-                if (!userSettingsStore.PropertyExists(CollectionPath, LastCommandKey))
+                foreach (var preset in PresetCommands.Defaults)
                 {
-                    return DefaultCommand;
+                    string value = userSettingsStore.GetString(CollectionPath, "Command." + preset.Key, "");
+                    commands[preset.Key] = string.IsNullOrWhiteSpace(value) ? preset.Value : value;
                 }
 
-                string command = userSettingsStore.GetString(CollectionPath, LastCommandKey);
-                return string.IsNullOrWhiteSpace(command) ? DefaultCommand : command;
+                string selected = userSettingsStore.GetString(CollectionPath, LastPresetKey, "");
+                if (Enum.TryParse(selected, out CommandPreset presetKey) && commands.ContainsKey(presetKey))
+                    return presetKey;
+
+                return PresetCommands.ImportLastCommand(userSettingsStore.GetString(CollectionPath, LastCommandKey, ""), commands);
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"Exception in GetLastCommand: {ex}");
-                return DefaultCommand;
+                return CommandPreset.Claude;
             }
         }
 
-        public static void SaveLastCommand(string command)
+        public static void SaveLastCommand(CommandPreset selected, Dictionary<CommandPreset, string> commands)
         {
             try
             {
@@ -59,7 +64,11 @@ namespace ClaudeVS
                     userSettingsStore.CreateCollection(CollectionPath);
                 }
 
-                userSettingsStore.SetString(CollectionPath, LastCommandKey, command);
+                foreach (var preset in commands)
+                {
+                    userSettingsStore.SetString(CollectionPath, "Command." + preset.Key, preset.Value);
+                }
+                userSettingsStore.SetString(CollectionPath, LastPresetKey, selected.ToString());
             }
             catch (Exception ex)
             {

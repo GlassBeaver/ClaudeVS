@@ -4,6 +4,7 @@ namespace ClaudeVS
 	using System.Collections.Generic;
 	using System.Diagnostics;
 	using System.IO;
+	using System.Linq;
 	using System.Reflection;
 	using System.Runtime.InteropServices;
 	using System.Windows.Threading;
@@ -84,13 +85,16 @@ namespace ClaudeVS
 			public DispatcherTimer RefreshTimer;
 			public DateTime LastOutputTime = DateTime.MinValue;
 			public string Command;
+			public CommandPreset Preset;
 			public bool MouseHookInstalled;
 		}
 
 		private ClaudeTerminal claudeTerminal;
 		private DTE2 dte;
 		private SolutionEvents solutionEvents;
-		private string currentCommand = "claude";
+		private Dictionary<CommandPreset, string> presetCommands = PresetCommands.Defaults.ToDictionary(pair => pair.Key, pair => pair.Value);
+		private CommandPreset currentPreset = CommandPreset.Claude;
+		private string CurrentCommand => presetCommands[currentPreset];
 		private short currentFontSize = 10;
 		private string currentTheme = "System";
 		private int nextTabIndex = 1;
@@ -132,7 +136,7 @@ namespace ClaudeVS
 		{
 			try
 			{
-				currentCommand = SettingsManager.GetLastCommand();
+				currentPreset = SettingsManager.GetLastCommand(presetCommands);
 				currentFontSize = SettingsManager.GetFontSize();
 				currentTheme = SettingsManager.GetTheme();
 				SettingsManager.LoadQuickSwitchPresets("Claude", quickSwitchClaudePresetModel, quickSwitchClaudePresetThinking, quickSwitchClaudePresetEffort, quickSwitchClaudeModels.Length, quickSwitchClaudeEfforts.Length);
@@ -200,7 +204,7 @@ namespace ClaudeVS
 			try
 			{
 				var conPtyTerminal = new ConPtyTerminal(rows: 30, columns: 120);
-				conPtyTerminal.Command = tab.Command ?? currentCommand;
+				conPtyTerminal.Command = tab.Command ?? CurrentCommand;
 
 				string workingDir = GetActiveProjectDirectory();
 				if (string.IsNullOrEmpty(workingDir))
@@ -576,7 +580,8 @@ namespace ClaudeVS
 		{
 			var tab = new AgentTab();
 			tab.Title = $"Agent {nextTabIndex++}";
-			tab.Command = currentCommand;
+			tab.Preset = currentPreset;
+			tab.Command = CurrentCommand;
 
 			var terminalControl = new TerminalControl
 			{
@@ -657,7 +662,12 @@ namespace ClaudeVS
 
 		private QuickSwitchAgentType GetQuickSwitchAgentType()
 		{
-			string cmd = activeTab?.Command ?? currentCommand;
+			var preset = activeTab?.Preset ?? currentPreset;
+			if (preset == CommandPreset.Claude) return QuickSwitchAgentType.Claude;
+			if (preset == CommandPreset.Codex) return QuickSwitchAgentType.Codex;
+			if (preset != CommandPreset.Custom) return QuickSwitchAgentType.None;
+
+			string cmd = activeTab?.Command ?? CurrentCommand;
 			if (cmd == null)
 			{
 				return QuickSwitchAgentType.None;
@@ -1142,21 +1152,20 @@ namespace ClaudeVS
 		{
 			try
 			{
-				var dialog = new CommandInputDialog(activeTab?.Command ?? currentCommand);
+				if (activeTab == null) return;
+				var dialog = new CommandInputDialog(activeTab.Preset, presetCommands);
 				dialog.Owner = Application.Current?.MainWindow;
 				if (dialog.ShowDialog() == true)
 				{
-					string newCommand = dialog.CommandName?.Trim();
-					if (!string.IsNullOrWhiteSpace(newCommand) && !string.Equals(newCommand, activeTab?.Command ?? currentCommand, StringComparison.OrdinalIgnoreCase))
+					currentPreset = dialog.SelectedPreset;
+					presetCommands = dialog.Commands;
+					SettingsManager.SaveLastCommand(currentPreset, presetCommands);
+					bool commandChanged = !string.Equals(activeTab.Command, CurrentCommand, StringComparison.Ordinal);
+					activeTab.Preset = currentPreset;
+					activeTab.Command = CurrentCommand;
+					UpdateQuickSwitchVisibility();
+					if (commandChanged)
 					{
-						if (activeTab == null)
-						{
-							return;
-						}
-						activeTab.Command = newCommand;
-						currentCommand = newCommand;
-						SettingsManager.SaveLastCommand(currentCommand);
-						UpdateQuickSwitchVisibility();
 						activeTab.NeedsResizeAfterOutput = true;
 						string projectDir = GetActiveProjectDirectory();
 						if (!string.IsNullOrEmpty(projectDir))

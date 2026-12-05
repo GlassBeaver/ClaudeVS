@@ -71,6 +71,7 @@
     <Compile Include="ConPtyTerminal.cs" />
     <Compile Include="ConPtyTerminalConnection.cs" />
     <Compile Include="SettingsManager.cs" />
+    <Compile Include="CommandPreset.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="source.extension.vsixmanifest">

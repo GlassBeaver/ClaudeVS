@@ -404,8 +404,11 @@ namespace ClaudeVS
 				string commandLine;
 				if (requiresCmd)
 				{
-					string quotedCliCommand = cliCommand.Contains("\"") ? cliCommand : $"\"{cliCommand}\"";
-					commandLine = $"cmd.exe /c {quotedCliCommand}";
+					string expanded = Environment.ExpandEnvironmentVariables(cliCommand);
+					if (isSpecialCommand || File.Exists(expanded) || File.Exists(workingDirectory + "\\" + expanded))
+						cliCommand = $"\"{cliCommand}\"";
+
+					commandLine = $"cmd.exe /d /s /c \"{cliCommand}\"";
 				}
 				else
 				{
