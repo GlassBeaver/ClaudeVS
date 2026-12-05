@@ -43,6 +43,14 @@ namespace ClaudeVS
                 preset.SetCurrentValue(RadioButton.IsCheckedProperty, true);
         }
 
+        private void ResetButton_Click(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            var row = (CommandRow)button.DataContext;
+            var field = (TextBox)button.Tag;
+            field.SetCurrentValue(TextBox.TextProperty, PresetCommands.Defaults[row.Preset]);
+        }
+
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {
             var selected = rows.First(row => row.Selected);
